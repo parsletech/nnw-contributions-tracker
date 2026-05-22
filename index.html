@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NNW Monthly Contributions Report — Track member contributions, arrears, and project status">
+  <title>NNW Contributions Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay" class="hidden overlay-loader">
+  <div class="loader-inner">
+    <div class="loader-logo">N</div>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+    <p>Fetching contribution data...</p>
+  </div>
+</div>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="login-screen" class="view split-screen">
+
+  <!-- Left Brand Panel -->
+  <div class="split-left">
+    <div class="brand-panel">
+      <div class="brand-mark">
+        <span class="brand-n">N</span>NW
+      </div>
+      <div class="brand-copy">
+        <h1>Member Contributions Portal</h1>
+        <p>Track your monthly contributions, project investments, welfare, and arrears — all in one place.</p>
+      </div>
+      <div class="brand-stats-preview">
+        <div class="preview-stat">
+          <span class="preview-num">66</span>
+          <span class="preview-lbl">Members</span>
+        </div>
+        <div class="preview-divider"></div>
+        <div class="preview-stat">
+          <span class="preview-num">KES 522k</span>
+          <span class="preview-lbl">Total Contributed</span>
+        </div>
+        <div class="preview-divider"></div>
+        <div class="preview-stat">
+          <span class="preview-num">2026</span>
+          <span class="preview-lbl">Report Year</span>
+        </div>
+      </div>
+      <div class="brand-decor">
+        <div class="decor-ring r1"></div>
+        <div class="decor-ring r2"></div>
+        <div class="decor-ring r3"></div>
+        <div class="decor-dot d1"></div>
+        <div class="decor-dot d2"></div>
+        <div class="decor-dot d3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Form Panel -->
+  <div class="split-right">
+    <div class="form-panel">
+      <div class="form-header">
+        <div class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+          <span class="theme-icon sun">☀</span>
+          <span class="theme-icon moon">☽</span>
+        </div>
+      </div>
+
+      <!-- Member Login -->
+      <div id="member-login-form" class="login-form">
+        <h2>Welcome back</h2>
+        <p class="form-subtitle">Select your name to view your contributions</p>
+
+        <div class="field">
+          <label for="member-search">Search your name</label>
+          <div class="input-wrapper">
+            <span class="input-icon">⌕</span>
+            <input type="text" id="member-search" placeholder="Start typing your name..." oninput="filterMemberList()" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="member-select">Or pick from list</label>
+          <div class="select-wrapper">
+            <select id="member-select"><option value="">-- Choose your name --</option></select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <div id="login-error" class="error-msg"></div>
+
+        <button class="cta-btn" onclick="handleMemberLogin()">
+          <span>View My Contributions</span>
+          <span class="cta-arrow">→</span>
+        </button>
+
+        <div class="form-footer">
+          <button class="ghost-btn" onclick="showAdminLogin()">🔐 Admin access</button>
+        </div>
+      </div>
+
+      <!-- Admin Login -->
+      <div id="admin-login-form" class="login-form hidden">
+        <h2>Admin Login</h2>
+        <p class="form-subtitle">Enter your administrator password</p>
+
+        <div class="field">
+          <label for="admin-password">Password</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔑</span>
+            <input type="password" id="admin-password" placeholder="Admin password" onkeypress="if(event.key==='Enter')handleAdminLogin()">
+          </div>
+        </div>
+
+        <div id="admin-error" class="error-msg"></div>
+
+        <button class="cta-btn" onclick="handleAdminLogin()">
+          <span>Login as Admin</span>
+          <span class="cta-arrow">→</span>
+        </button>
+
+        <div class="form-footer">
+          <button class="ghost-btn" onclick="showMemberLogin()">← Back to member view</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MEMBER DETAIL ===== -->
+<div id="member-detail" class="view app-shell hidden">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo">N</div>
+      <span class="sidebar-brand">NNW</span>
+    </div>
+
+    <div class="sidebar-profile">
+      <div class="profile-avatar" id="md-avatar">BY</div>
+      <div class="profile-name" id="md-name">Member</div>
+      <div id="md-status-badge"></div>
+    </div>
+
+    <div class="sidebar-kpis">
+      <div class="kpi-row">
+        <span class="kpi-label">Total Contributed</span>
+        <span class="kpi-value accent" id="md-total">—</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-label">Monthly</span>
+        <span class="kpi-value" id="md-monthly">—</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-label">Project</span>
+        <span class="kpi-value" id="md-project">—</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-label">Investment</span>
+        <span class="kpi-value" id="md-investment">—</span>
+      </div>
+      <div class="kpi-row">
+        <span class="kpi-label">Welfare</span>
+        <span class="kpi-value" id="md-welfare">—</span>
+      </div>
+      <div class="kpi-row arrears">
+        <span class="kpi-label">Arrears</span>
+        <span class="kpi-value danger" id="md-arrears">—</span>
+      </div>
+    </div>
+
+    <div class="sidebar-actions">
+      <button id="md-admin-back" class="sidebar-btn hidden" onclick="backToAdmin()">← Admin Panel</button>
+      <button class="sidebar-btn logout" onclick="handleLogout()">Sign Out</button>
+    </div>
+
+    <div class="sidebar-theme">
+      <button class="theme-pill" onclick="toggleTheme()">
+        <span class="theme-icon sun">☀</span>
+        <span class="theme-icon moon">☽</span>
+        <span class="theme-label">Toggle theme</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="content-header">
+      <div>
+        <h2 class="page-title">Yearly Contributions</h2>
+        <p class="page-sub">Contribution history by year</p>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-card">
+        <div class="chart-container"><canvas id="md-chart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-section">
+      <div class="section-title">Contribution Breakdown</div>
+      <div class="styled-table-wrap">
+        <table class="styled-table">
+          <thead>
+            <tr><th>Year / Category</th><th>Amount (KES)</th></tr>
+          </thead>
+          <tbody id="md-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== ADMIN DASHBOARD ===== -->
+<div id="admin-dashboard" class="view app-shell hidden">
+
+  <!-- Sidebar -->
+  <aside class="sidebar admin-sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo">N</div>
+      <span class="sidebar-brand">NNW Admin</span>
+    </div>
+
+    <div class="admin-identity">
+      <div class="admin-avatar">AD</div>
+      <div>
+        <div class="admin-name">Administrator</div>
+        <span class="admin-pill">Full Access</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active admin-tab-btn" id="ad-tab-overview" onclick="setAdminTab('overview')">
+        <span class="nav-icon">◈</span> Overview
+      </button>
+      <button class="nav-item admin-tab-btn" id="ad-tab-members" onclick="setAdminTab('members')">
+        <span class="nav-icon">◉</span> All Members
+      </button>
+      <button class="nav-item admin-tab-btn" id="ad-tab-active" onclick="setAdminTab('active')">
+        <span class="nav-icon">◎</span> Active
+      </button>
+      <button class="nav-item admin-tab-btn" id="ad-tab-inactive" onclick="setAdminTab('inactive')">
+        <span class="nav-icon">◌</span> Inactive
+      </button>
+    </nav>
+
+    <div class="sidebar-actions">
+      <button id="refresh-btn" class="sidebar-btn refresh" onclick="refreshData()">↻ Refresh Data</button>
+      <button class="sidebar-btn logout" onclick="handleLogout()">Sign Out</button>
+    </div>
+
+    <div class="sidebar-theme">
+      <button class="theme-pill" onclick="toggleTheme()">
+        <span class="theme-icon sun">☀</span>
+        <span class="theme-icon moon">☽</span>
+        <span class="theme-label">Toggle theme</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Summary bar -->
+    <div class="summary-bar">
+      <div class="summary-item">
+        <span class="summary-num" id="ad-grand-total">—</span>
+        <span class="summary-lbl">Grand Total</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-num" id="ad-members-count">—</span>
+        <span class="summary-lbl">Members</span>
+      </div>
+      <div class="summary-item green">
+        <span class="summary-num" id="ad-active-count">—</span>
+        <span class="summary-lbl">Active</span>
+      </div>
+      <div class="summary-item red">
+        <span class="summary-num" id="ad-inactive-count">—</span>
+        <span class="summary-lbl">Inactive</span>
+      </div>
+      <div class="summary-item amber">
+        <span class="summary-num" id="ad-total-arrears">—</span>
+        <span class="summary-lbl">Total Arrears</span>
+      </div>
+      <div class="summary-item blue">
+        <span class="summary-num" id="ad-project-total">—</span>
+        <span class="summary-lbl">Project Contrib.</span>
+      </div>
+    </div>
+
+    <!-- Tab: Overview -->
+    <div id="ad-content-overview" class="admin-tab-content tab-area">
+      <div class="content-header">
+        <h2 class="page-title">Contributions Overview</h2>
+        <p class="page-sub">Top contributors ranked by total contribution</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-container"><canvas id="ad-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Tab: All Members -->
+    <div id="ad-content-members" class="admin-tab-content tab-area hidden">
+      <div class="content-header">
+        <h2 class="page-title">All Members</h2>
+        <div class="header-controls">
+          <div class="search-wrap">
+            <span>⌕</span>
+            <input type="text" id="ad-search" placeholder="Search members..." oninput="renderMembersTab()">
+          </div>
+          <select id="ad-status-filter" onchange="renderMembersTab()">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="styled-table-wrap">
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Name</th><th>Status</th><th>Monthly Total</th>
+              <th>Project</th><th>Arrears</th><th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="ad-members-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab: Active -->
+    <div id="ad-content-active" class="admin-tab-content tab-area hidden">
+      <div class="content-header">
+        <h2 class="page-title">Active Members</h2>
+        <p class="page-sub">Members with less than 6 months arrears</p>
+      </div>
+      <div id="ad-active-grid" class="members-grid"></div>
+    </div>
+
+    <!-- Tab: Inactive -->
+    <div id="ad-content-inactive" class="admin-tab-content tab-area hidden">
+      <div class="content-header">
+        <h2 class="page-title">Inactive Members</h2>
+        <p class="page-sub">Members with arrears exceeding 6 months</p>
+      </div>
+      <div id="ad-inactive-grid" class="members-grid"></div>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
