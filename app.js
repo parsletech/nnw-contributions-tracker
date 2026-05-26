@@ -108,9 +108,10 @@ function parseSheetData(rows) {
     const shares = parseNum(row[13]);
     const totalContribution = parseNum(row[14]);
 
-    // Determine status: if arrears exceeds 6 months (6 * 300 = 1800 KES)
+    // Determine status: negative arrears > 1800 magnitude = Inactive
+    // Negative arrears means the member owes money
+    const status = totalArrears < -1800 ? 'Inactive' : 'Active';
     const arrearMonths = Math.abs(totalArrears) / MONTHLY_RATE;
-    const status = arrearMonths > 6 ? 'Inactive' : 'Active';
 
     const yearlyContributions = {};
     if (balBf > 0) yearlyContributions['2013-2016'] = balBf;
@@ -188,6 +189,53 @@ function show(id) {
   document.getElementById(id).classList.remove('hidden');
 }
 
+// ===== HISTORY / ROUTING =====
+let suppressPushState = false;
+
+function pushView(viewName, data) {
+  if (suppressPushState) return;
+  const state = { view: viewName, ...data };
+  history.pushState(state, '', `#${viewName}`);
+}
+
+window.addEventListener('popstate', function(event) {
+  suppressPushState = true;
+  if (event.state) {
+    restoreView(event.state);
+  } else {
+    // No state = initial page (login)
+    isAdmin = false;
+    selectedMember = null;
+    show('login-screen');
+  }
+  suppressPushState = false;
+});
+
+function restoreView(state) {
+  switch (state.view) {
+    case 'login':
+      isAdmin = false;
+      selectedMember = null;
+      show('login-screen');
+      break;
+    case 'member-detail':
+      if (state.memberIdx !== undefined && allMembers[state.memberIdx]) {
+        selectedMember = allMembers[state.memberIdx];
+        isAdmin = !!state.isAdmin;
+        showMemberDetail();
+      } else {
+        show('login-screen');
+      }
+      break;
+    case 'admin-dashboard':
+      isAdmin = true;
+      showAdminDashboard();
+      break;
+    default:
+      show('login-screen');
+  }
+}
+
 function formatCurrency(n) {
   if (n === 0) return 'KES 0';
   const abs = Math.abs(n);
@@ -236,6 +284,7 @@ function handleMemberLogin() {
   if (idx === '') { showError('login-error', 'Please select your name'); return; }
   isAdmin = false;
   selectedMember = allMembers[parseInt(idx)];
+  pushView('member-detail', { memberIdx: parseInt(idx), isAdmin: false });
   showMemberDetail();
 }
 
@@ -252,11 +301,13 @@ function handleAdminLogin() {
   const pw = document.getElementById('admin-password').value;
   if (pw !== ADMIN_PASSWORD) { showError('admin-error', 'Incorrect password'); return; }
   isAdmin = true;
+  pushView('admin-dashboard', {});
   showAdminDashboard();
 }
 
 function handleLogout() {
   isAdmin = false; selectedMember = null;
+  pushView('login', {});
   show('login-screen');
 }
 
@@ -273,7 +324,12 @@ function showMemberDetail() {
   document.getElementById('md-project').textContent = formatCurrency(m.projectContribution);
   document.getElementById('md-investment').textContent = formatCurrency(m.investment);
   document.getElementById('md-welfare').textContent = formatCurrency(m.welfare);
-  document.getElementById('md-arrears').textContent = formatCurrency(m.totalArrears);
+  const arrearsEl = document.getElementById('md-arrears');
+  arrearsEl.textContent = formatCurrency(m.totalArrears);
+  // Red styling when arrears are negative (member owes money)
+  const owes = m.totalArrears < 0;
+  arrearsEl.classList.toggle('danger', owes);
+  arrearsEl.closest('.kpi-row').classList.toggle('arrears', owes);
 
   // Status badge
   const badge = document.getElementById('md-status-badge');
@@ -319,9 +375,11 @@ function showMemberDetail() {
     <td style="font-weight:600">Shares</td>
     <td class="amount">${formatCurrency(m.shares)}</td>
   </tr>`;
+  const arrearsColor = m.totalArrears < 0 ? 'color:var(--accent-rose)' : '';
+  const arrearsClass = m.totalArrears < 0 ? 'amount negative' : 'amount';
   tbody.innerHTML += `<tr>
-    <td style="font-weight:700;color:var(--accent-rose)">Total Arrears</td>
-    <td class="amount negative" style="font-weight:700">${formatCurrency(m.totalArrears)}</td>
+    <td style="font-weight:700;${arrearsColor}">Total Arrears</td>
+    <td class="${arrearsClass}" style="font-weight:700">${formatCurrency(m.totalArrears)}</td>
   </tr>`;
   tbody.innerHTML += `<tr style="border-top:2px solid var(--accent-1)">
     <td style="font-weight:800;font-size:15px">TOTAL CONTRIBUTION</td>
@@ -333,6 +391,7 @@ function showMemberDetail() {
 
 function backToAdmin() {
   document.getElementById('md-admin-back').classList.add('hidden');
+  pushView('admin-dashboard', {});
   showAdminDashboard();
 }
 
@@ -386,7 +445,7 @@ function renderMembersTab() {
       <td><span class="status-badge ${m.status.toLowerCase()}"><span class="status-dot"></span>${m.status}</span></td>
       <td class="amount">${formatCurrency(m.cumulativeMonthly)}</td>
       <td class="amount">${formatCurrency(m.projectContribution)}</td>
-      <td class="amount negative">${formatCurrency(m.totalArrears)}</td>
+      <td class="amount${m.totalArrears < 0 ? ' negative' : ''}">${formatCurrency(m.totalArrears)}</td>
       <td class="amount" style="font-weight:700">${formatCurrency(m.totalContribution)}</td>
     </tr>`;
   });
@@ -427,6 +486,7 @@ function createMemberCard(m, idx, i) {
 function adminViewMember(idx) {
   selectedMember = allMembers[idx];
   isAdmin = true;
+  pushView('member-detail', { memberIdx: idx, isAdmin: true });
   showMemberDetail();
 }
 
@@ -526,6 +586,8 @@ function drawBarChart(ctx, w, h, labels, data, colors) {
 async function init() {
   initTheme();
   show('login-screen');
+  // Replace initial state so back from first navigation returns to login
+  history.replaceState({ view: 'login' }, '', '#login');
   document.getElementById('loading-overlay').classList.remove('hidden');
   allMembers = await fetchAllData();
   document.getElementById('loading-overlay').classList.add('hidden');

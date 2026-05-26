@@ -169,9 +169,9 @@
         <span class="kpi-label">Welfare</span>
         <span class="kpi-value" id="md-welfare">—</span>
       </div>
-      <div class="kpi-row arrears">
+      <div class="kpi-row" id="md-arrears-row">
         <span class="kpi-label">Arrears</span>
-        <span class="kpi-value danger" id="md-arrears">—</span>
+        <span class="kpi-value" id="md-arrears">—</span>
       </div>
     </div>
 
@@ -340,7 +340,7 @@
     <div id="ad-content-active" class="admin-tab-content tab-area hidden">
       <div class="content-header">
         <h2 class="page-title">Active Members</h2>
-        <p class="page-sub">Members with less than 6 months arrears</p>
+        <p class="page-sub">Members with arrears within KES 1,800</p>
       </div>
       <div id="ad-active-grid" class="members-grid"></div>
     </div>
@@ -349,7 +349,7 @@
     <div id="ad-content-inactive" class="admin-tab-content tab-area hidden">
       <div class="content-header">
         <h2 class="page-title">Inactive Members</h2>
-        <p class="page-sub">Members with arrears exceeding 6 months</p>
+        <p class="page-sub">Members owing more than KES 1,800</p>
       </div>
       <div id="ad-inactive-grid" class="members-grid"></div>
     </div>
