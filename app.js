@@ -451,8 +451,6 @@ function renderCatchUpCalculator(member) {
   const expected = member.expectedTotal;
   const current = member.totalContribution;
   const shortfall = expected - current;
-  const monthlyArrears = Math.abs(member.totalArrears);
-  const projectArrearAmt = Math.abs(member.projectArrears);
 
   // If member has already met or exceeded target
   if (shortfall <= 0) {
@@ -466,7 +464,7 @@ function renderCatchUpCalculator(member) {
           <span class="status-check">✓</span>
           <div>
             <div class="calc-highlight">Target Met!</div>
-            <p>You've contributed <strong>${formatCurrency(current)}</strong> — which meets or exceeds the expected <strong>${formatCurrency(expected)}</strong> as of April 2026.</p>
+            <p>You've contributed <strong>${formatCurrency(current)}</strong> — which meets or exceeds the expected monthly contribution of <strong>${formatCurrency(expected)}</strong> as of April 2026.</p>
           </div>
         </div>
       </div>`;
@@ -483,27 +481,17 @@ function renderCatchUpCalculator(member) {
 
       <div class="calc-summary">
         <div class="calc-row">
-          <span class="calc-label">Expected Total (April 2026)</span>
+          <span class="calc-label">Total Expected Contribution</span>
           <span class="calc-val accent">${formatCurrency(expected)}</span>
         </div>
         <div class="calc-row">
-          <span class="calc-label">Your Total Contribution</span>
+          <span class="calc-label">Total Contributed</span>
           <span class="calc-val">${formatCurrency(current)}</span>
         </div>
         <div class="calc-row highlight">
-          <span class="calc-label">Shortfall</span>
+          <span class="calc-label">Contribution Arrears</span>
           <span class="calc-val negative">${formatCurrency(shortfall)}</span>
         </div>
-        ${monthlyArrears > 0 ? `
-        <div class="calc-row sub">
-          <span class="calc-label">↳ Monthly Arrears</span>
-          <span class="calc-val negative">${formatCurrency(member.totalArrears)}</span>
-        </div>` : ''}
-        ${projectArrearAmt > 0 ? `
-        <div class="calc-row sub">
-          <span class="calc-label">↳ Project Arrears</span>
-          <span class="calc-val negative">${formatCurrency(member.projectArrears)}</span>
-        </div>` : ''}
       </div>
 
       <div class="calc-planner">
