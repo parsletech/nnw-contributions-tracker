@@ -18,6 +18,14 @@ function initTheme() {
     document.documentElement.setAttribute('data-theme', 'dark');
 }
 
+// ===== MOBILE MENU =====
+function toggleMobileMenu(btn) {
+  const sidebar = btn.closest('.sidebar');
+  const content = sidebar.querySelector('.sidebar-mobile-content');
+  content.classList.toggle('open');
+  btn.textContent = content.classList.contains('open') ? '✕' : '☰';
+}
+
 // ===== STATE =====
 let allMembers = [];
 let selectedMember = null;
@@ -107,6 +115,8 @@ function parseSheetData(rows) {
     const totalArrears = parseNum(row[12]);
     const shares = parseNum(row[13]);
     const totalContribution = parseNum(row[14]);
+    const projectArrears = parseNum(row[15]);
+    const expectedTotal = parseNum(row[16]);
 
     // Determine status: negative arrears > 1800 magnitude = Inactive
     // Negative arrears means the member owes money
@@ -126,7 +136,8 @@ function parseSheetData(rows) {
       name, balBf, yearlyContributions,
       cumulativeMonthly, projectContribution,
       investment, welfare, totalArrears,
-      shares, totalContribution, status, arrearMonths
+      shares, totalContribution, status, arrearMonths,
+      projectArrears, expectedTotal
     });
   }
   return members;
@@ -262,6 +273,35 @@ function setupLogin() {
     const origIdx = allMembers.indexOf(m);
     sel.innerHTML += `<option value="${origIdx}">${m.name}</option>`;
   });
+
+  // Update landing/login page brand stats dynamically
+  if (allMembers.length > 0) {
+    const totalContributed = allMembers.reduce((sum, m) => sum + m.totalContribution, 0);
+    const membersCount = allMembers.length;
+
+    // Dynamically calculate maximum year in records
+    let maxYear = 2026;
+    allMembers.forEach(m => {
+      Object.keys(m.yearlyContributions).forEach(y => {
+        const yr = parseInt(y);
+        if (!isNaN(yr) && yr > maxYear) maxYear = yr;
+      });
+    });
+
+    const membersEl = document.getElementById('landing-members-count');
+    const totalEl = document.getElementById('landing-total-contributed');
+    const yearEl = document.getElementById('landing-report-year');
+
+    if (membersEl) membersEl.textContent = membersCount;
+    if (totalEl) {
+      if (totalContributed >= 1000000) {
+        totalEl.textContent = `KES ${(totalContributed / 1000000).toFixed(1)}M`;
+      } else {
+        totalEl.textContent = `KES ${Math.round(totalContributed / 1000)}k`;
+      }
+    }
+    if (yearEl) yearEl.textContent = maxYear;
+  }
 }
 
 function filterMemberList() {
@@ -331,6 +371,13 @@ function showMemberDetail() {
   arrearsEl.classList.toggle('danger', owes);
   arrearsEl.closest('.kpi-row').classList.toggle('arrears', owes);
 
+  // Project arrears
+  const projArrearsEl = document.getElementById('md-project-arrears');
+  projArrearsEl.textContent = formatCurrency(m.projectArrears);
+  const projOwes = m.projectArrears < 0;
+  projArrearsEl.classList.toggle('danger', projOwes);
+  projArrearsEl.closest('.kpi-row').classList.toggle('arrears', projOwes);
+
   // Status badge
   const badge = document.getElementById('md-status-badge');
   badge.innerHTML = `<span class="status-badge ${m.status.toLowerCase()}">
@@ -381,12 +428,129 @@ function showMemberDetail() {
     <td style="font-weight:700;${arrearsColor}">Total Arrears</td>
     <td class="${arrearsClass}" style="font-weight:700">${formatCurrency(m.totalArrears)}</td>
   </tr>`;
+  const projArrearsColor = m.projectArrears < 0 ? 'color:var(--accent-rose)' : '';
+  const projArrearsClass = m.projectArrears < 0 ? 'amount negative' : 'amount';
+  tbody.innerHTML += `<tr>
+    <td style="font-weight:700;${projArrearsColor}">Project Arrears</td>
+    <td class="${projArrearsClass}" style="font-weight:700">${formatCurrency(m.projectArrears)}</td>
+  </tr>`;
   tbody.innerHTML += `<tr style="border-top:2px solid var(--accent-1)">
     <td style="font-weight:800;font-size:15px">TOTAL CONTRIBUTION</td>
     <td class="amount" style="font-weight:800;font-size:15px">${formatCurrency(m.totalContribution)}</td>
   </tr>`;
 
   renderMemberChart(m);
+  renderCatchUpCalculator(m);
+}
+
+// ===== CATCH-UP CALCULATOR =====
+function renderCatchUpCalculator(member) {
+  const container = document.getElementById('md-calculator');
+  if (!container) return;
+
+  const expected = member.expectedTotal;
+  const current = member.totalContribution;
+  const shortfall = expected - current;
+  const monthlyArrears = Math.abs(member.totalArrears);
+  const projectArrearAmt = Math.abs(member.projectArrears);
+
+  // If member has already met or exceeded target
+  if (shortfall <= 0) {
+    container.innerHTML = `
+      <div class="calc-card met-target">
+        <div class="calc-header">
+          <span class="calc-icon">🎯</span>
+          <h3>Contribution Target</h3>
+        </div>
+        <div class="calc-status-ok">
+          <span class="status-check">✓</span>
+          <div>
+            <div class="calc-highlight">Target Met!</div>
+            <p>You've contributed <strong>${formatCurrency(current)}</strong> — which meets or exceeds the expected <strong>${formatCurrency(expected)}</strong> as of April 2026.</p>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="calc-card">
+      <div class="calc-header">
+        <span class="calc-icon">🎯</span>
+        <h3>Catch-Up Calculator</h3>
+      </div>
+      <p class="calc-subtitle">How much do you need to contribute to reach your expected total as of April 2026?</p>
+
+      <div class="calc-summary">
+        <div class="calc-row">
+          <span class="calc-label">Expected Total (April 2026)</span>
+          <span class="calc-val accent">${formatCurrency(expected)}</span>
+        </div>
+        <div class="calc-row">
+          <span class="calc-label">Your Total Contribution</span>
+          <span class="calc-val">${formatCurrency(current)}</span>
+        </div>
+        <div class="calc-row highlight">
+          <span class="calc-label">Shortfall</span>
+          <span class="calc-val negative">${formatCurrency(shortfall)}</span>
+        </div>
+        ${monthlyArrears > 0 ? `
+        <div class="calc-row sub">
+          <span class="calc-label">↳ Monthly Arrears</span>
+          <span class="calc-val negative">${formatCurrency(member.totalArrears)}</span>
+        </div>` : ''}
+        ${projectArrearAmt > 0 ? `
+        <div class="calc-row sub">
+          <span class="calc-label">↳ Project Arrears</span>
+          <span class="calc-val negative">${formatCurrency(member.projectArrears)}</span>
+        </div>` : ''}
+      </div>
+
+      <div class="calc-planner">
+        <div class="calc-plan-header">
+          <span>📅 Payment Plan</span>
+          <div class="calc-months-picker">
+            <label for="calc-months">Spread over</label>
+            <select id="calc-months" onchange="updateCalcPlan(${shortfall})">
+              <option value="1">1 month</option>
+              <option value="2">2 months</option>
+              <option value="3" selected>3 months</option>
+              <option value="6">6 months</option>
+              <option value="12">12 months</option>
+              <option value="18">18 months</option>
+              <option value="24">24 months</option>
+            </select>
+          </div>
+        </div>
+        <div id="calc-plan-result" class="calc-plan-result"></div>
+      </div>
+    </div>`;
+
+  updateCalcPlan(shortfall);
+}
+
+function updateCalcPlan(shortfall) {
+  const months = parseInt(document.getElementById('calc-months').value);
+  const monthlyPayment = shortfall / months;
+  const regularMonthly = MONTHLY_RATE;
+  const totalMonthly = monthlyPayment + regularMonthly;
+
+  const resultEl = document.getElementById('calc-plan-result');
+  resultEl.innerHTML = `
+    <div class="plan-grid">
+      <div class="plan-item lump">
+        <span class="plan-amount">${formatCurrency(shortfall)}</span>
+        <span class="plan-desc">Lump sum to clear now</span>
+      </div>
+      <div class="plan-divider">or</div>
+      <div class="plan-item monthly">
+        <span class="plan-amount">${formatCurrency(monthlyPayment)}</span>
+        <span class="plan-desc">Extra per month for ${months} month${months > 1 ? 's' : ''}</span>
+      </div>
+    </div>
+    <div class="plan-note">
+      <strong>Total monthly payment:</strong> ${formatCurrency(regularMonthly)} (regular) + ${formatCurrency(monthlyPayment)} (catch-up) = <strong>${formatCurrency(totalMonthly)}</strong>/month
+    </div>`;
 }
 
 function backToAdmin() {
@@ -403,6 +567,7 @@ function showAdminDashboard() {
   const inactiveMembers = allMembers.filter(m => m.status === 'Inactive');
   const grandTotal = allMembers.reduce((s, m) => s + m.totalContribution, 0);
   const totalArrears = allMembers.reduce((s, m) => s + m.totalArrears, 0);
+  const totalProjectArrears = allMembers.reduce((s, m) => s + m.projectArrears, 0);
   const projectTotal = allMembers.reduce((s, m) => s + m.projectContribution, 0);
 
   document.getElementById('ad-grand-total').textContent = formatCurrency(grandTotal);
@@ -411,6 +576,7 @@ function showAdminDashboard() {
   document.getElementById('ad-inactive-count').textContent = inactiveMembers.length;
   document.getElementById('ad-total-arrears').textContent = formatCurrency(totalArrears);
   document.getElementById('ad-project-total').textContent = formatCurrency(projectTotal);
+  document.getElementById('ad-project-arrears').textContent = formatCurrency(totalProjectArrears);
 
   renderMembersTab();
   renderAdminChart();
@@ -446,6 +612,7 @@ function renderMembersTab() {
       <td class="amount">${formatCurrency(m.cumulativeMonthly)}</td>
       <td class="amount">${formatCurrency(m.projectContribution)}</td>
       <td class="amount${m.totalArrears < 0 ? ' negative' : ''}">${formatCurrency(m.totalArrears)}</td>
+      <td class="amount${m.projectArrears < 0 ? ' negative' : ''}">${formatCurrency(m.projectArrears)}</td>
       <td class="amount" style="font-weight:700">${formatCurrency(m.totalContribution)}</td>
     </tr>`;
   });
