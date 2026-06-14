@@ -384,6 +384,23 @@ function showMemberDetail() {
     <span class="status-dot"></span>${m.status}
   </span>`;
 
+  // Mobile quick-status strip
+  const mqsAvatar = document.getElementById('mqs-avatar');
+  if (mqsAvatar) mqsAvatar.textContent = getInitials(m.name);
+  const mqsName = document.getElementById('mqs-name');
+  if (mqsName) mqsName.textContent = m.name;
+  const mqsBadge = document.getElementById('mqs-status-badge');
+  if (mqsBadge) mqsBadge.innerHTML = `<span class="status-badge ${m.status.toLowerCase()}">
+    <span class="status-dot"></span>${m.status}
+  </span>`;
+  const mqsTotal = document.getElementById('mqs-total');
+  if (mqsTotal) mqsTotal.textContent = formatCurrency(m.totalContribution);
+  const mqsArrears = document.getElementById('mqs-arrears');
+  if (mqsArrears) {
+    mqsArrears.textContent = formatCurrency(m.totalArrears);
+    mqsArrears.classList.toggle('danger', m.totalArrears < 0);
+  }
+
   // Admin back button
   const backBtn = document.getElementById('md-admin-back');
   backBtn.classList.toggle('hidden', !isAdmin);
