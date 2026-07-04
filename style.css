@@ -815,9 +815,9 @@ body {
   .summary-item:last-child { border-bottom: none; }
   .summary-num { font-size: 15px; }
 
-  /* Table horizontal scroll */
+  /* Table horizontal scroll — only admin multi-column table needs min-width */
   .styled-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .styled-table { min-width: 700px; }
+  #ad-content-members .styled-table { min-width: 700px; }
   .styled-table thead th,
   .styled-table tbody td { padding: 12px 14px; font-size: 13px; }
 
